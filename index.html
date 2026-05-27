@@ -2196,11 +2196,11 @@ async function startApp() {
   document.getElementById('loginScreen').classList.remove('active');
   applyUserChip(currentUser);
 
-  await loadBookings();
-  initCalendar();
-  refreshAll();
-
+  // Wire up ALL buttons/listeners first so nothing can break them
   document.querySelectorAll('.nav-item').forEach(n =>
+    n.addEventListener('click', () => navigate(n.dataset.page))
+  );
+  document.querySelectorAll('.mobile-nav-item').forEach(n =>
     n.addEventListener('click', () => navigate(n.dataset.page))
   );
 
@@ -2238,33 +2238,36 @@ async function startApp() {
     document.getElementById('sidebarOverlay').classList.remove('active');
   });
 
-  document.querySelectorAll('.mobile-nav-item').forEach(n =>
-    n.addEventListener('click', () => navigate(n.dataset.page))
-  );
-
   document.getElementById('bookingModal').addEventListener('click', (e) => {
     if (e.target.id === 'bookingModal') closeModal();
   });
 
-  // Live price preview
-  ['f_in_date','f_in_time','f_out_date','f_out_time','f_guests'].forEach(id => {
-    document.getElementById(id).addEventListener('input', updatePricePreview);
-    document.getElementById(id).addEventListener('change', updatePricePreview);
+  ['f_in_date','f_in_time','f_out_date','f_out_time','f_guests'].forEach(fid => {
+    document.getElementById(fid).addEventListener('input', updatePricePreview);
+    document.getElementById(fid).addEventListener('change', updatePricePreview);
   });
 
-  // Welcome toast
+  // Load data and render — wrapped so a failure never kills the listeners above
+  try {
+    await loadBookings();
+  } catch (e) {
+    console.error('loadBookings failed:', e);
+    bookings = [];
+  }
+
+  try { initCalendar(); } catch (e) { console.error('Calendar init failed:', e); }
+
+  refreshAll();
+
   setTimeout(() => toast(
     `Welcome, ${currentUser.name}`,
     `₱1,200/night · +₱200/extra head · ₱500 non-refundable DP required.`,
     'info'
   ), 400);
 
-  // Notification poll (every 60s)
   checkNotifications();
   setInterval(checkNotifications, 60000);
-  // Refresh stats every minute (for status changes based on time)
   setInterval(refreshAll, 60000);
-  // Note: Firebase onSnapshot handles cross-device sync automatically — no polling needed.
 }
 </script>
 
