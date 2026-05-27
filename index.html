@@ -1494,8 +1494,7 @@ async function loadBookings() {
       if (list && list.length) {
         bookings = list;
       } else {
-        // First time ever — seed demo and push to Firebase
-        bookings = seedDemo();
+        bookings = [];
         await window.firebaseAPI.save(bookings);
       }
       setSyncStatus('ok', 'Cloud synced');
@@ -1514,7 +1513,7 @@ async function loadBookings() {
     } else {
       // localStorage fallback
       const raw = localStorage.getItem(STORAGE_KEY);
-      bookings = raw ? JSON.parse(raw) : seedDemo();
+      bookings = raw ? JSON.parse(raw) : [];
       setSyncStatus('error', 'Local only');
     }
   } catch (e) {
@@ -1522,7 +1521,7 @@ async function loadBookings() {
     // Try localStorage as last resort
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      bookings = raw ? JSON.parse(raw) : seedDemo();
+      bookings = raw ? JSON.parse(raw) : [];
     } catch { bookings = []; }
     setSyncStatus('error', 'Load failed');
   }
@@ -1622,44 +1621,6 @@ function applyUserChip(user) {
   document.getElementById('userRole').textContent = user.role;
 }
 
-function seedDemo() {
-  const today = new Date();
-  const fmt = (d) => d.toISOString().slice(0,10);
-  const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
-  const demo = [
-    {
-      id: uid(),
-      name: 'Maria Santos', phone: '+63 917 555 0123', email: 'maria@example.com',
-      room: HOUSE_NAME, guests: 4,
-      checkIn: fmt(addDays(today,1)) + 'T14:00',
-      checkOut: fmt(addDays(today,4)) + 'T12:00',
-      notes: 'Anniversary trip — flowers on arrival.',
-      downpaymentPaid: true,
-      createdBy: 'm1', createdAt: Date.now(), updatedAt: Date.now()
-    },
-    {
-      id: uid(),
-      name: 'James Wilson', phone: '+63 905 555 0144', email: 'jwilson@example.com',
-      room: HOUSE_NAME, guests: 2,
-      checkIn: fmt(addDays(today,-2)) + 'T14:00',
-      checkOut: fmt(addDays(today,2)) + 'T12:00',
-      notes: 'Quiet stay, working remotely.',
-      downpaymentPaid: true,
-      createdBy: 'm2', createdAt: Date.now()-86400000, updatedAt: Date.now()-86400000
-    },
-    {
-      id: uid(),
-      name: 'Aiko Tanaka', phone: '+63 920 555 0099', email: 'aiko@example.com',
-      room: HOUSE_NAME, guests: 6,
-      checkIn: fmt(addDays(today,7)) + 'T14:00',
-      checkOut: fmt(addDays(today,10)) + 'T12:00',
-      notes: 'Family of 6, 2 kids.',
-      downpaymentPaid: false,
-      createdBy: 'm1', createdAt: Date.now()-3600000, updatedAt: Date.now()-3600000
-    }
-  ];
-  return demo;
-}
 
 function uid() { return 'b_' + Math.random().toString(36).slice(2,10); }
 
