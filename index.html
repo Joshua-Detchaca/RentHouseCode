@@ -1329,14 +1329,14 @@
             </div>
             <div style="border-top:1px dashed var(--accent);margin-top:12px;padding-top:10px;display:flex;justify-content:space-between;align-items:center;font-size:13px;">
               <span style="color:var(--ink-soft);">Required downpayment (non-refundable)</span>
-              <span style="font-weight:600;color:var(--accent);">₱500</span>
+              <span style="font-weight:600;color:var(--accent);">₱200</span>
             </div>
           </div>
         </div>
         <div class="field field-full">
           <label style="display:flex;align-items:center;gap:10px;cursor:pointer;text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink);font-weight:500;">
             <input type="checkbox" id="f_downpayment_paid" style="width:auto;cursor:pointer;" />
-            <span>Downpayment of ₱500 has been received</span>
+            <span>Downpayment of ₱200 has been received</span>
           </label>
         </div>
         <div class="field field-full">
@@ -1446,7 +1446,7 @@ const BASE_RATE = 1200;
 const BASE_GUESTS = 3;
 const EXTRA_PER_HEAD = 200;
 const MAX_GUESTS = 8;
-const DOWNPAYMENT = 500;  // ₱500 non-refundable downpayment
+const DOWNPAYMENT = 200;  // ₱200 non-refundable downpayment
 const STANDARD_CHECKIN = '14:00';
 const STANDARD_CHECKOUT = '12:00';
 const STORAGE_KEY = 'bookings';        // shared key
@@ -1707,7 +1707,7 @@ function renderStats() {
     <div class="stat-card">
       <div class="stat-label">DP pending</div>
       <div class="stat-value" style="color:${dpPending > 0 ? 'var(--amber)' : 'var(--green)'};">${dpPending}</div>
-      <div class="stat-foot"><span class="stat-dot ${dpPending > 0 ? 'amber' : ''}"></span>₱500 each</div>
+      <div class="stat-foot"><span class="stat-dot ${dpPending > 0 ? 'amber' : ''}"></span>₱200 each</div>
     </div>
     <div class="stat-card">
       <div class="stat-label">Total revenue</div>
@@ -2043,7 +2043,7 @@ async function saveBooking() {
       createdBy: currentUser ? currentUser.id : null
     });
     await saveBookings();
-    const dpNote = data.downpaymentPaid ? '' : ' · ₱500 downpayment pending';
+    const dpNote = data.downpaymentPaid ? '' : ' · ₱200 downpayment pending';
     toast('Booking created', `${name} booked — ${fmtPHP(price.total)}${dpNote}.`, 'success');
   }
   closeModal();
@@ -2261,7 +2261,7 @@ async function startApp() {
 
   setTimeout(() => toast(
     `Welcome, ${currentUser.name}`,
-    `₱1,200/night · +₱200/extra head · ₱500 non-refundable DP required.`,
+    `₱1,200/night · +₱200/extra head · ₱200 non-refundable DP required.`,
     'info'
   ), 400);
 
