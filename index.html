@@ -711,7 +711,52 @@
   .reminder-customer { font-weight: 500; font-size: 14px; }
   .reminder-detail { font-size: 12px; color: var(--ink-muted); margin-top: 2px; }
 
-  /* Responsive */
+  /* ─── Sidebar overlay ─── */
+  .sidebar-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    backdrop-filter: blur(2px);
+    z-index: 45;
+  }
+  .sidebar-overlay.active { display: block; }
+
+  /* ─── Mobile bottom nav bar ─── */
+  .mobile-nav {
+    display: none;
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    z-index: 40;
+    padding-bottom: env(safe-area-inset-bottom);
+    box-shadow: 0 -4px 20px rgba(26,26,26,0.08);
+  }
+  .mobile-nav-inner { display: flex; height: 56px; }
+  .mobile-nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border: none;
+    background: none;
+    color: var(--ink-muted);
+    font-size: 10px;
+    font-family: var(--font-sans);
+    font-weight: 500;
+    cursor: pointer;
+    transition: color 0.15s;
+    padding: 8px 4px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .mobile-nav-item svg { width: 20px; height: 20px; transition: stroke 0.15s; }
+  .mobile-nav-item.active { color: var(--accent); }
+  .mobile-nav-item.active svg { stroke: var(--accent); }
+
+  /* ─── Tablet (≤900px) ─── */
   @media (max-width: 900px) {
     .app { grid-template-columns: 1fr; }
     .sidebar {
@@ -726,9 +771,8 @@
     .main { padding: 20px; padding-top: 70px; }
     .menu-btn {
       position: fixed;
-      top: 16px;
-      left: 16px;
-      z-index: 40;
+      top: 16px; left: 16px;
+      z-index: 60;
       width: 40px; height: 40px;
       background: var(--surface);
       border: 1px solid var(--border-strong);
@@ -746,6 +790,113 @@
   }
   @media (min-width: 901px) {
     .menu-btn { display: none; }
+    .mobile-nav { display: none !important; }
+    .sidebar-overlay { display: none !important; }
+  }
+
+  /* ─── Phone (≤600px) ─── */
+  @media (max-width: 600px) {
+    .main {
+      padding: 16px;
+      padding-top: 60px;
+      padding-bottom: calc(72px + env(safe-area-inset-bottom));
+    }
+
+    .page-title { font-size: 22px; }
+    .page-subtitle { font-size: 12px; }
+
+    .page-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .header-actions { width: 100%; }
+    .header-actions .btn { width: 100%; justify-content: center; }
+
+    /* Stats: 2-up grid */
+    .stats { grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 20px; }
+    .stat-card { padding: 14px 14px; }
+    .stat-value { font-size: 26px; }
+
+    /* Calendar */
+    .calendar-wrap { padding: 10px; }
+    .fc .fc-toolbar { flex-direction: column; gap: 6px; }
+    .fc .fc-toolbar-chunk { display: flex; justify-content: center; }
+    .fc .fc-toolbar-title { font-size: 16px !important; }
+    .fc .fc-button { padding: 5px 10px; font-size: 12px; }
+    .fc .fc-col-header-cell-cushion { font-size: 10px; padding: 5px 2px; letter-spacing: 0; }
+    .fc .fc-daygrid-day-number { font-size: 11px; padding: 4px 5px; }
+    .calendar-legend { font-size: 12px; gap: 10px; }
+    .calendar-legend > div:last-child { display: none; } /* hide rate text on mobile */
+
+    /* Modal as bottom sheet */
+    .modal-backdrop { align-items: flex-end; padding: 0; }
+    .modal {
+      max-width: 100%;
+      max-height: 92vh;
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+    .modal-header { padding: 18px 18px 12px; }
+    .modal-body { padding: 14px 18px; }
+    .modal-footer {
+      padding: 12px 18px;
+      padding-bottom: calc(14px + env(safe-area-inset-bottom));
+      flex-wrap: wrap;
+    }
+    .modal-footer .btn { flex: 1; justify-content: center; min-width: 100px; }
+
+    /* Table → card layout */
+    .table-wrap { background: transparent; border: none; overflow-x: visible; border-radius: 0; }
+    table { min-width: 0 !important; width: 100%; border-collapse: separate; border-spacing: 0; }
+    thead { display: none; }
+    tbody tr {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      grid-template-rows: auto auto auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      margin-bottom: 10px;
+      gap: 2px 10px;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: var(--surface-2); }
+    td { display: block; padding: 0; border: none; font-size: 13px; }
+    td.customer-cell { grid-column: 1; grid-row: 1; }
+    td[data-label="Check-in"] { grid-column: 1; grid-row: 2; font-size: 12px; color: var(--ink-soft); }
+    td[data-label="Check-in"]::before { content: "In: "; font-weight: 600; color: var(--ink-muted); font-size: 11px; }
+    td[data-label="Check-out"] { grid-column: 1; grid-row: 3; font-size: 12px; color: var(--ink-soft); }
+    td[data-label="Check-out"]::before { content: "Out: "; font-weight: 600; color: var(--ink-muted); font-size: 11px; }
+    td[data-label="Guests"] { display: none; }
+    td[data-label="Total"] { grid-column: 2; grid-row: 1; text-align: right; }
+    td[data-label="Status"] { grid-column: 2; grid-row: 2; display: flex; justify-content: flex-end; }
+    td[data-label="Actions"] { grid-column: 2; grid-row: 3; display: flex; justify-content: flex-end; align-items: flex-end; }
+
+    /* Toolbar stacks */
+    .toolbar { flex-direction: column; gap: 8px; }
+    .search-box { min-width: 100%; }
+    #filterDate, #filterStatus { width: 100%; }
+    #clearFilters { width: 100%; }
+
+    /* Toasts full-width at top */
+    .toasts { right: 12px; left: 12px; top: 12px; max-width: none; }
+
+    /* Dashboard panels */
+    .panel { padding: 16px 16px; }
+    .panel-title { font-size: 17px; margin-bottom: 12px; }
+
+    /* Login card */
+    .login-card { padding: 28px 20px; border-radius: var(--radius) var(--radius) 0 0; max-width: 100%; }
+    .login-screen { align-items: flex-end; padding: 0; }
+
+    /* Show mobile nav */
+    .mobile-nav { display: block; }
+
+    /* Touch targets */
+    .btn, .icon-btn, .nav-item, .theme-toggle { min-height: 44px; }
+    .icon-btn { width: 36px; height: 36px; }
   }
 
   /* Login screen */
@@ -1208,6 +1359,29 @@
 
 <div class="toasts" id="toasts"></div>
 
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<nav class="mobile-nav" id="mobileNav">
+  <div class="mobile-nav-inner">
+    <button class="mobile-nav-item active" data-page="dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+      Home
+    </button>
+    <button class="mobile-nav-item" data-page="calendar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      Calendar
+    </button>
+    <button class="mobile-nav-item" data-page="bookings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
+      Bookings
+    </button>
+    <button class="mobile-nav-item" data-page="history">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/></svg>
+      History
+    </button>
+  </div>
+</nav>
+
 <!-- ============================================ -->
 <!-- FIREBASE CONFIG — replace with your project   -->
 <!-- ============================================ -->
@@ -1281,8 +1455,8 @@ const SESSION_KEY = 'stayhaus_session';
 // Team members — edit names/PINs here as needed.
 // PINs are NOT secure (visible in source); they're a soft access gate, not real auth.
 const TEAM = [
-  { id: 'm1', name: 'Owner',   role: 'Owner',   pin: '1234', color: '#c2410c' },
-  { id: 'm2', name: 'Manager', role: 'Manager', pin: '1234', color: '#1d4ed8' },
+  { id: 'm1', name: 'Owner',   role: 'Owner',   pin: '2575', color: '#c2410c' },
+  { id: 'm2', name: 'Manager', role: 'Manager', pin: '2575', color: '#1d4ed8' },
 ];
 
 // Event color palette for calendar events
@@ -1710,16 +1884,16 @@ function renderBookings() {
       : '<span class="pay-badge unpaid">DP pending</span>';
     return `
       <tr>
-        <td class="customer-cell">
+        <td class="customer-cell" data-label="Customer">
           ${escapeHtml(b.name)}
           <small>${escapeHtml(b.email || b.phone || '')}</small>
         </td>
-        <td>${fmtDateTime(b.checkIn)}</td>
-        <td>${fmtDateTime(b.checkOut)}</td>
-        <td>${b.guests || 1}</td>
-        <td style="font-weight:600;">${fmtPHP(price.total)}<br>${dp}</td>
-        <td><span class="badge ${status}">${status}</span></td>
-        <td>
+        <td data-label="Check-in">${fmtDateTime(b.checkIn)}</td>
+        <td data-label="Check-out">${fmtDateTime(b.checkOut)}</td>
+        <td data-label="Guests">${b.guests || 1}</td>
+        <td data-label="Total" style="font-weight:600;">${fmtPHP(price.total)}<br>${dp}</td>
+        <td data-label="Status"><span class="badge ${status}">${status}</span></td>
+        <td data-label="Actions">
           <div class="row-actions">
             <button class="icon-btn" onclick="openModal('${b.id}')" title="Edit">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
@@ -1746,13 +1920,13 @@ function renderHistory() {
     const price = calcPrice(b.checkIn, b.checkOut, b.guests);
     return `
     <tr>
-      <td class="customer-cell">${escapeHtml(b.name)}<small>${escapeHtml(b.email||'')}</small></td>
-      <td>${fmtDateTime(b.checkIn)}</td>
-      <td>${fmtDateTime(b.checkOut)}</td>
-      <td>${b.guests || 1}</td>
-      <td style="font-weight:600;">${fmtPHP(price.total)}</td>
-      <td><span class="badge completed">completed</span></td>
-      <td>
+      <td class="customer-cell" data-label="Customer">${escapeHtml(b.name)}<small>${escapeHtml(b.email||'')}</small></td>
+      <td data-label="Check-in">${fmtDateTime(b.checkIn)}</td>
+      <td data-label="Check-out">${fmtDateTime(b.checkOut)}</td>
+      <td data-label="Guests">${b.guests || 1}</td>
+      <td data-label="Total" style="font-weight:600;">${fmtPHP(price.total)}</td>
+      <td data-label="Status"><span class="badge completed">completed</span></td>
+      <td data-label="Actions">
         <button class="icon-btn danger" onclick="confirmDelete('${b.id}')" title="Delete">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
         </button>
@@ -2031,9 +2205,11 @@ function applyStoredTheme() {
 // ----- Navigation -----
 function navigate(page) {
   document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.page === page));
+  document.querySelectorAll('.mobile-nav-item').forEach(n => n.classList.toggle('active', n.dataset.page === page));
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === `page-${page}`));
   if (page === 'calendar' && calendar) setTimeout(() => calendar.updateSize(), 50);
   document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('active');
 }
 
 // ----- Init -----
@@ -2090,8 +2266,20 @@ async function startApp() {
   });
 
   document.getElementById('menuBtn').addEventListener('click', () => {
-    document.getElementById('sidebar').classList.toggle('open');
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+    sidebar.classList.toggle('open');
+    overlay.classList.toggle('active', sidebar.classList.contains('open'));
   });
+
+  document.getElementById('sidebarOverlay').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sidebarOverlay').classList.remove('active');
+  });
+
+  document.querySelectorAll('.mobile-nav-item').forEach(n =>
+    n.addEventListener('click', () => navigate(n.dataset.page))
+  );
 
   document.getElementById('bookingModal').addEventListener('click', (e) => {
     if (e.target.id === 'bookingModal') closeModal();
