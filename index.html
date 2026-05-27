@@ -381,7 +381,7 @@
     color: var(--ink);
     font-weight: 500;
     padding: 8px 10px;
-    font-size: 13px;
+    font-size: clamp(11px, 1.2vw, 14px);
   }
   .fc .fc-day-today { background: var(--accent-soft) !important; }
   .fc .fc-day-today .fc-daygrid-day-number { color: var(--accent); font-weight: 700; }
@@ -1756,7 +1756,9 @@ function renderReminders() {
 // ----- Rendering: Calendar -----
 function initCalendar() {
   const el = document.getElementById('calendar');
+  // Use the bundled plugins explicitly so interactive features and different views work reliably
   calendar = new FullCalendar.Calendar(el, {
+    plugins: [ FullCalendar.dayGridPlugin, FullCalendar.timeGridPlugin, FullCalendar.interactionPlugin ],
     initialView: 'dayGridMonth',
     height: 'auto',
     headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek' },
@@ -1765,10 +1767,24 @@ function initCalendar() {
     eventClick: (info) => openModal(info.event.id),
     dayCellDidMount: paintDayCell,
     eventDidMount: (info) => {
-      info.el.title = info.event.title + ' · ' + info.event.extendedProps.room;
-    }
+      info.el.title = info.event.title + ' · ' + (info.event.extendedProps.room || '');
+    },
+    dayMaxEventRows: 4,
+    moreLinkClick: 'popover'
   });
+
   calendar.render();
+
+  // Ensure calendar updates size on window resize and when navigating
+  window.addEventListener('resize', () => { try { calendar.updateSize(); } catch (e) {} });
+
+  // Make sure navigation buttons trigger a visual refresh (fixes some rendering edge-cases)
+  el.addEventListener('click', (ev) => {
+    const btn = ev.target.closest('.fc-button');
+    if (!btn) return;
+    // Allow FullCalendar to handle the button action, then update size shortly after
+    setTimeout(() => { try { calendar.updateSize(); } catch (e) {} }, 60);
+  });
 }
 
 function getCalendarEvents() {
