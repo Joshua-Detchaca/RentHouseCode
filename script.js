@@ -309,7 +309,8 @@ function renderReminders() {
 function initCalendar() {
   const el = document.getElementById('calendar');
   calendar = new FullCalendar.Calendar(el, {
-    plugins: [ FullCalendar.dayGridPlugin, FullCalendar.timeGridPlugin, FullCalendar.interactionPlugin ],
+    // Using the FullCalendar global build — avoid referencing plugin symbols
+    // which may not be present on the global bundle in some builds.
     initialView: 'dayGridMonth',
     height: 'auto',
     headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek' },
@@ -375,7 +376,8 @@ function renderBookings() {
   const fDate = document.getElementById('filterDate').value;
   const fStatus = document.getElementById('filterStatus').value;
 
-  let list = bookings.slice().sort((a,b) => new Date(b.checkIn) - new Date(a.checkIn));
+  let list = bookings.filter(b => getStatus(b) !== 'completed')
+    .sort((a,b) => new Date(b.checkIn) - new Date(a.checkIn));
 
   if (q) {
     list = list.filter(b =>
@@ -676,7 +678,7 @@ async function saveBooking() {
 
   const conflict = bookings.find(b =>
     b.id !== editingId &&
-    !b.completed &&
+    getStatus(b) !== 'completed' &&
     !(new Date(checkOut) <= new Date(b.checkIn) || new Date(checkIn) >= new Date(b.checkOut))
   );
   if (conflict) {
@@ -845,6 +847,7 @@ function navigate(page) {
       }
     }, 50);
   }
+  if (page === 'history') renderHistory();
   document.getElementById('sidebar').classList.remove('open');
   document.getElementById('sidebarOverlay').classList.remove('active');
 }
