@@ -25,6 +25,7 @@ const EVENT_COLORS = ['#c2410c','#1d4ed8','#15803d','#b45309','#7c3aed'];
 let bookings = [];
 let editingId = null;
 let calendar = null;
+let calendarInitialized = false;
 let currentUser = null;
 let selectedUserId = null;
 let notifiedSet = new Set();
@@ -409,7 +410,7 @@ function renderBookings() {
       <tr>
         <td class="customer-cell" data-label="Customer">
           ${escapeHtml(b.name)}
-          <small>${escapeHtml(b.email || b.phone || '')}</small>
+          <small>${escapeHtml(b.phone || '')}</small>
         </td>
         <td data-label="Check-in">${fmtDateTime(b.checkIn)}</td>
         <td data-label="Check-out">${fmtDateTime(b.checkOut)}</td>
@@ -443,7 +444,7 @@ function renderHistory() {
     const price = calcPrice(b.checkIn, b.checkOut, b.guests);
     return `
     <tr>
-      <td class="customer-cell" data-label="Customer">${escapeHtml(b.name)}<small>${escapeHtml(b.email||'')}</small></td>
+      <td class="customer-cell" data-label="Customer">${escapeHtml(b.name)}<small>${escapeHtml(b.phone||'')}</small></td>
       <td data-label="Check-in">${fmtDateTime(b.checkIn)}</td>
       <td data-label="Check-out">${fmtDateTime(b.checkOut)}</td>
       <td data-label="Guests">${b.guests || 1}</td>
@@ -579,7 +580,6 @@ function openModal(id, prefillDate) {
     sub.textContent = `Status: ${getStatus(b)}`;
     document.getElementById('f_name').value = b.name || '';
     document.getElementById('f_phone').value = b.phone || '';
-    document.getElementById('f_email').value = b.email || '';
     document.getElementById('f_guests').value = b.guests || 1;
     document.getElementById('f_in_date').value = b.checkIn.slice(0,10);
     document.getElementById('f_in_time').value = b.checkIn.slice(11,16);
@@ -592,7 +592,7 @@ function openModal(id, prefillDate) {
   } else {
     title.textContent = 'New booking';
     sub.textContent = prefillDate ? `for ${fmtDate(prefillDate + 'T12:00')}` : '';
-    ['f_name','f_phone','f_email','f_notes'].forEach(fid => document.getElementById(fid).value = '');
+    ['f_name','f_phone','f_notes'].forEach(fid => document.getElementById(fid).value = '');
     document.getElementById('f_downpayment_paid').checked = false;
     document.getElementById('f_guests').value = 2;
     document.getElementById('f_in_time').value = STANDARD_CHECKIN;
@@ -686,7 +686,6 @@ async function saveBooking() {
   const data = {
     name,
     phone: document.getElementById('f_phone').value.trim(),
-    email: document.getElementById('f_email').value.trim(),
     room: HOUSE_NAME,
     guests,
     checkIn, checkOut,
@@ -835,7 +834,17 @@ function navigate(page) {
   document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.page === page));
   document.querySelectorAll('.mobile-nav-item').forEach(n => n.classList.toggle('active', n.dataset.page === page));
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === `page-${page}`));
-  if (page === 'calendar' && calendar) setTimeout(() => calendar.updateSize(), 50);
+  if (page === 'calendar') {
+    setTimeout(() => {
+      if (!calendarInitialized) {
+        initCalendar();
+        calendarInitialized = true;
+      } else if (calendar) {
+        calendar.render();
+        calendar.updateSize();
+      }
+    }, 50);
+  }
   document.getElementById('sidebar').classList.remove('open');
   document.getElementById('sidebarOverlay').classList.remove('active');
 }
@@ -916,8 +925,6 @@ async function startApp() {
     console.error('loadBookings failed:', e);
     bookings = [];
   }
-
-  try { initCalendar(); } catch (e) { console.error('Calendar init failed:', e); }
 
   refreshAll();
 
