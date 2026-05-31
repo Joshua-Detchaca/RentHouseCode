@@ -1,5 +1,5 @@
 // ============================================
-// AirBnB Scheduling System — Stayhaus
+// DB CDOC Staycation — Booking Manager
 // ============================================
 
 const HOUSE_NAME = 'The House';
@@ -13,12 +13,19 @@ const STANDARD_CHECKOUT = '12:00';
 const STORAGE_KEY = 'bookings';
 const SESSION_KEY = 'stayhaus_session';
 
-// Team members — edit names/PINs here as needed.
-// PINs are NOT secure (visible in source); they're a soft access gate, not real auth.
+// Team members — PIN is hashed at runtime and used as the Firebase Auth credential.
+// To change a PIN: update the value here AND delete the old Firebase Auth user from
+// Firebase Console → Authentication → Users (it will be auto-recreated on next login).
 const TEAM = [
   { id: 'm1', name: 'Owner',   role: 'Owner',   pin: '2575', color: '#c2410c' },
   { id: 'm2', name: 'Manager', role: 'Manager', pin: '2575', color: '#1d4ed8' },
 ];
+
+// Hashes a string with SHA-256 (same algorithm used in firebase.js).
+async function sha256hex(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
 
 const EVENT_COLORS = ['#c2410c','#1d4ed8','#15803d','#b45309','#7c3aed'];
 
@@ -57,6 +64,9 @@ async function loadBookings() {
         await window.firebaseAPI.save(bookings);
       }
       setSyncStatus('ok', 'Cloud synced');
+      // Backfill availability doc on every startup — ensures it's always accurate
+      // even if bookings were created before availability syncing was added.
+      await syncAvailabilityNow();
 
       if (firebaseUnsubscribe) firebaseUnsubscribe();
       firebaseUnsubscribe = window.firebaseAPI.subscribe((freshList) => {
@@ -66,6 +76,7 @@ async function loadBookings() {
           bookings = freshList;
           refreshAll();
           setSyncStatus('ok', 'Cloud synced');
+          syncAvailabilityNow(); // Keep availability in sync when remote changes arrive
         }
       });
     } else {
@@ -91,12 +102,32 @@ async function saveBookings() {
     if (isFirebaseReady()) {
       await window.firebaseAPI.save(bookings);
       setSyncStatus('ok', 'Cloud synced');
+      await syncAvailabilityNow();
     } else {
       setSyncStatus('error', 'Local only');
     }
   } catch (e) {
     console.error('saveBookings error', e);
     setSyncStatus('error', 'Sync failed');
+  }
+}
+
+// Pushes accurate availability ranges to the public Firestore doc.
+// Uses getStatus() so completed/past bookings are never marked as booked.
+async function syncAvailabilityNow() {
+  if (!isFirebaseReady()) return;
+  const ranges = bookings
+    .filter(b => getStatus(b) !== 'completed')
+    .map(b => ({ in: b.checkIn.slice(0, 10), out: b.checkOut.slice(0, 10) }));
+  try {
+    await window.firebaseAPI.syncAvailability(ranges);
+    // If the guest view is open, update it immediately without waiting for Firestore listener
+    if (document.getElementById('guestView').classList.contains('active')) {
+      guestRanges = ranges;
+      renderGuestCal();
+    }
+  } catch (e) {
+    console.warn('[Stayhaus] Availability sync failed:', e.message);
   }
 }
 
@@ -116,8 +147,11 @@ function saveSession(user) {
   localStorage.setItem(SESSION_KEY, JSON.stringify({ userId: user.id, at: Date.now() }));
 }
 
-function logout() {
+async function logout() {
   localStorage.removeItem(SESSION_KEY);
+  if (isFirebaseReady()) {
+    try { await window.firebaseAPI.signOut(); } catch (e) { console.warn('signOut error', e); }
+  }
   currentUser = null;
   location.reload();
 }
@@ -150,19 +184,53 @@ function backToUsers() {
   document.getElementById('pinError').style.display = 'none';
 }
 
-function submitPin() {
-  const pin = document.getElementById('pinInput').value;
+async function submitPin() {
+  const pin  = document.getElementById('pinInput').value.trim();
   const user = TEAM.find(u => u.id === selectedUserId);
   if (!user) return backToUsers();
-  if (pin === user.pin) {
-    saveSession(user);
-    currentUser = user;
-    startApp();
-  } else {
-    document.getElementById('pinError').style.display = 'block';
+
+  const errEl = document.getElementById('pinError');
+  const btn   = document.querySelector('#pinPrompt .btn-primary');
+  errEl.style.display = 'none';
+  if (btn) { btn.disabled = true; btn.textContent = 'Signing in…'; }
+
+  // Compare entered PIN hash against stored PIN hash (PINs never compared as plain text)
+  const [enteredHash, storedHash] = await Promise.all([
+    sha256hex(pin),
+    sha256hex(user.pin)
+  ]);
+
+  if (enteredHash !== storedHash) {
+    errEl.textContent = 'Wrong PIN — try again';
+    errEl.style.display = 'block';
     document.getElementById('pinInput').value = '';
     document.getElementById('pinInput').focus();
+    if (btn) { btn.disabled = false; btn.textContent = 'Sign in'; }
+    return;
   }
+
+  // PIN correct — sign in to Firebase Auth so Firestore rules allow data access
+  if (isFirebaseReady()) {
+    try {
+      await window.firebaseAPI.signIn(user.id, pin);
+    } catch (e) {
+      if (e.code === 'wrong-pin') {
+        errEl.textContent = 'Wrong PIN — try again';
+        errEl.style.display = 'block';
+        document.getElementById('pinInput').value = '';
+        document.getElementById('pinInput').focus();
+        if (btn) { btn.disabled = false; btn.textContent = 'Sign in'; }
+        return;
+      }
+      // Firebase Auth failed for a non-PIN reason — allow local-only access
+      console.warn('[Stayhaus] Firebase Auth error:', e.message);
+    }
+  }
+
+  if (btn) { btn.disabled = false; btn.textContent = 'Sign in'; }
+  saveSession(user);
+  currentUser = user;
+  startApp();
 }
 
 function applyUserChip(user) {
@@ -810,6 +878,142 @@ function refreshAll() {
   refreshCalendar();
 }
 
+// ----- Guest / Customer View -----
+let guestCalYear  = new Date().getFullYear();
+let guestCalMonth = new Date().getMonth();
+let guestRanges   = []; // { in, out } date strings only — no personal info
+
+function enterGuestMode() {
+  document.getElementById('loginScreen').classList.remove('active');
+  document.getElementById('guestView').classList.add('active');
+  window.location.hash = 'availability';
+  guestCalYear  = new Date().getFullYear();
+  guestCalMonth = new Date().getMonth();
+  renderGuestCal();
+  loadGuestAvailability();
+}
+
+function exitGuestMode() {
+  document.getElementById('guestView').classList.remove('active');
+  history.replaceState(null, '', window.location.pathname);
+  if (!currentUser) {
+    renderLoginUsers();
+    document.getElementById('loginScreen').classList.add('active');
+  }
+}
+
+async function loadGuestAvailability() {
+  if (!isFirebaseReady()) {
+    // No Firebase — render calendar with empty ranges (all dates show as available)
+    renderGuestCal();
+    return;
+  }
+  // Show a subtle loading state in the grid while we fetch
+  document.getElementById('guestCalGrid').innerHTML =
+    '<div style="grid-column:1/-1;text-align:center;padding:28px 0;color:var(--ink-muted);font-size:13px;">Loading availability…</div>';
+  try {
+    guestRanges = await window.firebaseAPI.loadAvailability();
+    renderGuestCal();
+    // Subscribe so the calendar updates instantly when admin creates or deletes a booking
+    window.firebaseAPI.subscribeAvailability(fresh => {
+      guestRanges = fresh;
+      renderGuestCal();
+    });
+  } catch (e) {
+    console.warn('[Guest] Could not load availability:', e.message);
+    renderGuestCal(); // Render anyway so calendar is usable
+  }
+}
+
+function renderGuestCal() {
+  const now   = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+  const firstDow    = new Date(guestCalYear, guestCalMonth, 1).getDay();
+  const daysInMonth = new Date(guestCalYear, guestCalMonth + 1, 0).getDate();
+  const daysInPrev  = new Date(guestCalYear, guestCalMonth, 0).getDate();
+
+  document.getElementById('guestCalTitle').textContent =
+    new Date(guestCalYear, guestCalMonth).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+  function isBooked(ds) {
+    return guestRanges.some(r => ds >= r.in && ds < r.out);
+  }
+
+  let html = '';
+
+  for (let i = firstDow - 1; i >= 0; i--) {
+    html += `<div class="guest-day other">${daysInPrev - i}</div>`;
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const ds = `${guestCalYear}-${String(guestCalMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isPast  = ds < today;
+    const isToday = ds === today;
+    const booked  = !isPast && isBooked(ds);
+
+    let cls = 'guest-day';
+    if (isPast)       cls += ' past';
+    else if (booked)  cls += ' booked';
+    else              cls += ' avail';
+    if (isToday)      cls += ' today';
+
+    html += `<div class="${cls}">${d}</div>`;
+  }
+
+  const totalCells = firstDow + daysInMonth;
+  const remainder  = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
+  for (let i = 1; i <= remainder; i++) {
+    html += `<div class="guest-day other">${i}</div>`;
+  }
+
+  document.getElementById('guestCalGrid').innerHTML = html;
+}
+
+function guestCalPrev() {
+  guestCalMonth--;
+  if (guestCalMonth < 0) { guestCalMonth = 11; guestCalYear--; }
+  renderGuestCal();
+}
+
+function guestCalNext() {
+  guestCalMonth++;
+  if (guestCalMonth > 11) { guestCalMonth = 0; guestCalYear++; }
+  renderGuestCal();
+}
+
+function guestGoToday() {
+  const now = new Date();
+  guestCalYear  = now.getFullYear();
+  guestCalMonth = now.getMonth();
+  renderGuestCal();
+}
+
+// ----- Share modal -----
+function openShareModal() {
+  const url = window.location.origin + window.location.pathname + '#availability';
+  document.getElementById('shareUrlInput').value = url;
+  document.getElementById('shareCopyBtn').textContent = 'Copy';
+  document.getElementById('shareModal').classList.add('active');
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('active');
+}
+
+function closeShareModal() {
+  document.getElementById('shareModal').classList.remove('active');
+}
+
+function copyShareUrl() {
+  const input = document.getElementById('shareUrlInput');
+  navigator.clipboard.writeText(input.value).then(() => {
+    const btn = document.getElementById('shareCopyBtn');
+    btn.textContent = 'Copied!';
+    setTimeout(() => { btn.textContent = 'Copy'; }, 2000);
+  }).catch(() => {
+    input.select();
+    document.execCommand('copy');
+  });
+}
+
 // ----- Theme -----
 function toggleTheme() {
   const cur = document.documentElement.dataset.theme;
@@ -855,16 +1059,47 @@ function navigate(page) {
 // ----- Init -----
 document.addEventListener('DOMContentLoaded', () => {
   applyStoredTheme();
-  renderLoginUsers();
 
   document.getElementById('pinInput').addEventListener('keypress', (e) => {
     if (e.key === 'Enter') submitPin();
   });
 
-  const existing = loadSession();
-  if (existing) {
-    currentUser = existing;
-    startApp();
+  // Close share modal when clicking backdrop
+  document.getElementById('shareModal').addEventListener('click', (e) => {
+    if (e.target.id === 'shareModal') closeShareModal();
+  });
+
+  // If URL ends with #availability, show guest calendar directly
+  if (window.location.hash === '#availability') {
+    enterGuestMode();
+    return;
+  }
+
+  if (isFirebaseReady()) {
+    // Wait for Firebase Auth to resolve — covers both fresh logins and restored sessions
+    const unsub = window.firebaseAPI.onAuthChange(fbUser => {
+      unsub();
+      if (fbUser) {
+        const userId = fbUser.email.split('@')[0]; // e.g. "m1"
+        const user   = TEAM.find(u => u.id === userId);
+        if (user) {
+          currentUser = user;
+          startApp();
+          return;
+        }
+      }
+      // Not authenticated — show login
+      renderLoginUsers();
+    });
+  } else {
+    // Firebase not available — fall back to localStorage session
+    const existing = loadSession();
+    if (existing) {
+      currentUser = existing;
+      startApp();
+    } else {
+      renderLoginUsers();
+    }
   }
 });
 

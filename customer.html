@@ -622,8 +622,9 @@ body {
 <script type="module" src="firebase.js"></script>
 <script>
 // ── State ──
-let bookings = [];
-let calYear = new Date().getFullYear();
+// availabilityRanges contains { in, out } date strings only — no customer personal data.
+let availabilityRanges = [];
+let calYear  = new Date().getFullYear();
 let calMonth = new Date().getMonth();
 
 // ── Firebase / Storage ──
@@ -631,21 +632,18 @@ function isFirebaseReady() {
   return window.firebaseAPI && window.firebaseAPI.ready;
 }
 
-async function loadBookings() {
+async function loadAvailability() {
   setSyncStatus('loading', 'Loading…');
   try {
     if (isFirebaseReady()) {
-      bookings = (await window.firebaseAPI.load()) || [];
+      // Reads from stayhaus/availability — public doc with dates only, no personal info
+      availabilityRanges = await window.firebaseAPI.loadAvailability();
       setSyncStatus('ok', 'Live');
-      window.firebaseAPI.subscribe((fresh) => {
-        bookings = fresh;
+      window.firebaseAPI.subscribeAvailability(fresh => {
+        availabilityRanges = fresh;
         renderCal();
       });
     } else {
-      try {
-        const raw = localStorage.getItem('bookings');
-        bookings = raw ? JSON.parse(raw) : [];
-      } catch { bookings = []; }
       setSyncStatus('error', 'Offline');
     }
   } catch (e) {
@@ -663,21 +661,8 @@ function setSyncStatus(state, label) {
 }
 
 // ── Date helpers ──
-function getStatus(b) {
-  const now = new Date();
-  if (b.completed) return 'completed';
-  if (now < new Date(b.checkIn)) return 'upcoming';
-  if (now >= new Date(b.checkIn) && now < new Date(b.checkOut)) return 'active';
-  return 'completed';
-}
-
 function isDateBooked(dateStr) {
-  return bookings.some(b => {
-    if (getStatus(b) === 'completed') return false;
-    const inD = b.checkIn.slice(0, 10);
-    const outD = b.checkOut.slice(0, 10);
-    return dateStr >= inD && dateStr < outD;
-  });
+  return availabilityRanges.some(r => dateStr >= r.in && dateStr < r.out);
 }
 
 // ── Calendar render ──
@@ -770,7 +755,7 @@ renderCal(); // render skeleton immediately
 
 // Wait for firebase.js module to set up window.firebaseAPI
 window.addEventListener('load', () => {
-  setTimeout(loadBookings, 100);
+  setTimeout(loadAvailability, 100);
 });
 </script>
 
