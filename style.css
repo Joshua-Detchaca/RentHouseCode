@@ -334,6 +334,34 @@ body {
   font-weight: 500;
   letter-spacing: -0.02em;
 }
+.fc .fc-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.fc .fc-toolbar-chunk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.fc .fc-button-group {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px;
+}
+.fc .fc-button-group .fc-button {
+  border: none;
+  border-radius: 999px;
+  margin: 0;
+  padding: 8px 14px;
+}
+.fc .fc-button-group .fc-button:not(.fc-button-active):not(:disabled):hover {
+  background: var(--surface);
+}
 .fc .fc-button {
   background: var(--surface);
   border: 1px solid var(--border-strong);
@@ -352,6 +380,30 @@ body {
   color: var(--surface);
 }
 .fc .fc-button-primary:focus { box-shadow: none; }
+.fc .fc-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.fc .fc-toolbar-chunk { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fc .fc-button-group {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px;
+}
+.fc .fc-button-group .fc-button {
+  border: none;
+  border-radius: 999px;
+  margin: 0;
+  padding: 8px 14px;
+}
+.fc .fc-button-group .fc-button:not(.fc-button-active):not(:disabled):hover {
+  background: var(--surface);
+}
+.fc .fc-button { box-shadow: none; }
 .fc-theme-standard td, .fc-theme-standard th { border-color: var(--border); }
 .fc-theme-standard .fc-scrollgrid { border-color: var(--border); border-radius: 8px; }
 .fc .fc-col-header-cell-cushion {
@@ -804,10 +856,13 @@ tbody tr:hover { background: var(--surface-2); }
   .stat-value { font-size: 26px; }
 
   .calendar-wrap { padding: 10px; }
-  .fc .fc-toolbar { flex-direction: column; gap: 6px; }
-  .fc .fc-toolbar-chunk { display: flex; justify-content: center; }
-  .fc .fc-toolbar-title { font-size: 16px !important; }
-  .fc .fc-button { padding: 5px 10px; font-size: 12px; }
+  .fc .fc-toolbar { flex-direction: column; gap: 10px; align-items: stretch; padding: 12px 0; }
+  .fc .fc-toolbar-chunk { display: flex; justify-content: space-between; width: 100%; flex-wrap: wrap; }
+  .fc .fc-toolbar-title { font-size: 16px !important; text-align: left; width: 100%; }
+  .fc .fc-button-group { width: 100%; justify-content: center; }
+  .fc .fc-button { padding: 8px 10px; font-size: 12px; min-width: 68px; }
+  .fc .fc-button-group .fc-button:not(.fc-button-active):not(:disabled) { background: var(--surface); }
+  .fc .fc-button-group .fc-button:hover { background: var(--surface); }
   .fc .fc-col-header-cell-cushion { font-size: 10px; padding: 5px 2px; letter-spacing: 0; }
   .fc .fc-daygrid-day-number { font-size: 11px; padding: 4px 5px; }
   .calendar-legend { font-size: 12px; gap: 10px; }

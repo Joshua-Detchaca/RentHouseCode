@@ -284,6 +284,20 @@ function getStatus(b) {
   return 'completed';
 }
 
+function findBookingConflict(checkIn, checkOut, ignoreId = null) {
+  if (new Date(checkOut) <= new Date(checkIn)) return { invalid: true };
+  return bookings.find(b =>
+    b.id !== ignoreId &&
+    !b.completed &&
+    getStatus(b) !== 'completed' &&
+    !(new Date(checkOut) <= new Date(b.checkIn) || new Date(checkIn) >= new Date(b.checkOut))
+  );
+}
+
+function isBookingRangeAvailable(checkIn, checkOut, ignoreId = null) {
+  return !findBookingConflict(checkIn, checkOut, ignoreId);
+}
+
 // ----- Date helpers -----
 function fmtDate(iso) {
   if (!iso) return '';
@@ -589,7 +603,20 @@ function renderBookingCal() {
     if (ds === outDate) cls += ' bk-end';
     if (inDate && outDate && ds > inDate && ds < outDate) cls += ' bk-range';
 
-    const clickable = !booked && !past;
+    const inTime = document.getElementById('f_in_time').value || STANDARD_CHECKIN;
+    const outTime = document.getElementById('f_out_time').value || STANDARD_CHECKOUT;
+    let clickable = !past;
+
+    if (!inDate || (inDate && outDate) || ds < inDate) {
+      clickable = clickable && !booked;
+    } else {
+      clickable = clickable && isBookingRangeAvailable(
+        `${inDate}T${inTime}`,
+        `${ds}T${outTime}`,
+        editingId
+      );
+    }
+
     html += `<div class="${cls}"${clickable ? ` onclick="bookingCalClick('${ds}')" role="button" tabindex="0"` : ''}>${d}</div>`;
   }
 
