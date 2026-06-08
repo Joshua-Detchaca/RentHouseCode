@@ -1324,13 +1324,37 @@ tbody tr:hover { background: var(--surface-2); }
   font-weight: 500;
   min-height: 40px;
   user-select: none;
+  transition: transform 0.12s, filter 0.12s;
+  position: relative;
 }
 .guest-day.other   { color: var(--ink-muted); opacity: 0.3; }
-.guest-day.past    { color: var(--ink-muted); }
+.guest-day.past    { color: var(--ink-muted); opacity: 0.45; }
 .guest-day.avail   { background: var(--green-soft); color: var(--green); }
-.guest-day.booked  { background: var(--red-soft);   color: var(--red); font-weight: 700; }
+.guest-day.booked  {
+  background: var(--red-soft);
+  color: var(--red);
+  font-weight: 700;
+  cursor: pointer;
+}
+.guest-day.booked:hover  { transform: scale(1.07); filter: brightness(1.25); }
+.guest-day.booked::after {
+  content: '';
+  position: absolute;
+  bottom: 5px;
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.6;
+}
 .guest-day.today   { outline: 2px solid var(--accent); outline-offset: -2px; }
 .guest-day.avail.today { background: var(--accent-soft); color: var(--accent); }
+.guest-day.preview-selected { outline: 3px solid var(--ink); outline-offset: -3px; }
+
+/* Dark mode — brighter tint so cells don't vanish against the dark surface */
+[data-theme="dark"] .guest-day.avail        { background: rgba(74, 222, 128, 0.12); }
+[data-theme="dark"] .guest-day.booked       { background: rgba(248, 113, 113, 0.18); }
+[data-theme="dark"] .guest-day.avail.today  { background: rgba(251, 146, 60, 0.18); }
+[data-theme="dark"] .guest-day.preview-selected { outline-color: var(--ink-soft); }
 
 .guest-contact-note {
   text-align: center;

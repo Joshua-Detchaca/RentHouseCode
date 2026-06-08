@@ -118,7 +118,16 @@ async function syncAvailabilityNow() {
   if (!isFirebaseReady()) return;
   const ranges = bookings
     .filter(b => getStatus(b) !== 'completed')
-    .map(b => ({ in: b.checkIn.slice(0, 10), out: b.checkOut.slice(0, 10) }));
+    .map(b => {
+      const inDate = b.checkIn.slice(0, 10);
+      let outDate = b.checkOut.slice(0, 10);
+      if (outDate <= inDate) {
+        const next = new Date(inDate);
+        next.setDate(next.getDate() + 1);
+        outDate = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`;
+      }
+      return { in: inDate, out: outDate };
+    });
   try {
     await window.firebaseAPI.syncAvailability(ranges);
     // If the guest view is open, update it immediately without waiting for Firestore listener
@@ -495,6 +504,9 @@ function renderBookings() {
             <button class="icon-btn danger" onclick="confirmDelete('${b.id}')" title="Delete">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
             </button>
+            <button class="icon-btn" onclick="downloadReceipt('${b.id}')" title="Download Receipt">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </button>
           </div>
         </td>
       </tr>
@@ -553,7 +565,7 @@ function renderBookingCal() {
     .map(b => ({ in: b.checkIn.slice(0, 10), out: b.checkOut.slice(0, 10) }));
 
   function isBooked(d) {
-    return bookedRanges.some(r => d >= r.in && d < r.out);
+    return bookedRanges.some(r => r.in === r.out ? d === r.in : d >= r.in && d < r.out);
   }
 
   let html = '';
@@ -604,7 +616,7 @@ function bookingCalClick(dateStr) {
   const inDate = document.getElementById('f_in_date').value;
   const outDate = document.getElementById('f_out_date').value;
 
-  if (!inDate || (inDate && outDate) || dateStr <= inDate) {
+  if (!inDate || (inDate && outDate) || dateStr < inDate) {
     document.getElementById('f_in_date').value = dateStr;
     document.getElementById('f_out_date').value = '';
   } else {
@@ -865,6 +877,117 @@ function checkNotifications() {
   });
 }
 
+// ----- Receipt Generation -----
+function downloadReceipt(bookingId) {
+  const booking = bookings.find(b => b.id === bookingId);
+  if (!booking) return toast('Error', 'Booking not found', 'danger');
+
+  const price = calcPrice(booking.checkIn, booking.checkOut, booking.guests);
+  const nights = price.nights;
+  const scheduleDate = new Date(booking.checkIn).toLocaleDateString('en-US', {
+    month: 'long', day: 'numeric', year: 'numeric'
+  });
+
+  // Generate receipt HTML
+  const receiptHtml = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="UTF-8">
+      <title>Receipt - ${booking.name}</title>
+      <style>
+        body {
+          font-family: 'Courier New', monospace;
+          background: white;
+          color: #1a1a1a;
+          margin: 0;
+          padding: 20px;
+          line-height: 1.6;
+        }
+        .receipt-container {
+          max-width: 600px;
+          margin: 0 auto;
+          border: 2px solid #1a1a1a;
+          padding: 40px;
+          background: white;
+        }
+        .date-line {
+          margin-bottom: 40px;
+          font-weight: bold;
+          font-size: 14px;
+        }
+        .date-line u {
+          text-decoration: underline;
+        }
+        .title {
+          text-align: center;
+          font-size: 24px;
+          font-weight: bold;
+          margin: 40px 0;
+          letter-spacing: 2px;
+        }
+        .content {
+          margin: 40px 0;
+          font-size: 14px;
+          line-height: 1.8;
+        }
+        .content strong {
+          font-weight: bold;
+        }
+        .footer {
+          margin-top: 80px;
+          text-align: right;
+          font-size: 14px;
+        }
+        .signature-line {
+          margin-top: 40px;
+          border-top: 1px solid #1a1a1a;
+          padding-top: 10px;
+          text-align: center;
+        }
+      </style>
+    </head>
+    <body>
+      <div class="receipt-container">
+        <div class="date-line">
+          DATE: <u>${scheduleDate}</u>
+        </div>
+        
+        <div class="title">
+          ACKNOWLEDGMENT RECEIPT
+        </div>
+        
+        <div class="content">
+          <p>
+            Received from <strong>${escapeHtml(booking.name)}</strong>, The amount of <strong>${fmtPHP(price.total)}</strong>. 
+            Payment for ${nights} day${nights > 1 ? 's' : ''} ${escapeHtml(booking.room || 'The House')}.
+          </p>
+        </div>
+        
+        <div class="footer">
+          <div class="signature-line">
+            ${escapeHtml(currentUser ? currentUser.name : 'Owner')}<br>
+            Owner
+          </div>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+
+  // Open in new window and trigger download
+  const printWindow = window.open('', '_blank');
+  printWindow.document.write(receiptHtml);
+  printWindow.document.close();
+  
+  // Give the window a moment to load, then trigger print dialog
+  setTimeout(() => {
+    printWindow.print();
+  }, 250);
+  
+  toast('Receipt opened', 'A new window opened with the receipt. Use Print or Save as PDF from the print dialog.', 'success');
+}
+
 // ----- Utilities -----
 function escapeHtml(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -936,7 +1059,7 @@ function renderGuestCal() {
     new Date(guestCalYear, guestCalMonth).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 
   function isBooked(ds) {
-    return guestRanges.some(r => ds >= r.in && ds < r.out);
+    return guestRanges.some(r => r.in === r.out ? ds === r.in : ds >= r.in && ds < r.out);
   }
 
   let html = '';
