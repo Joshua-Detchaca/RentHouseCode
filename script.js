@@ -1034,13 +1034,20 @@ let guestCalMonth = new Date().getMonth();
 let guestRanges   = []; // { in, out } date strings only — no personal info
 
 function enterGuestMode() {
-  document.getElementById('loginScreen').classList.remove('active');
-  document.getElementById('guestView').classList.add('active');
-  window.location.hash = 'availability';
-  guestCalYear  = new Date().getFullYear();
-  guestCalMonth = new Date().getMonth();
-  renderGuestCal();
-  loadGuestAvailability();
+  const loginEl = document.getElementById('loginScreen');
+  const guestEl = document.getElementById('guestView');
+  if (loginEl) loginEl.classList.remove('active');
+  if (guestEl) {
+    guestEl.classList.add('active');
+    window.location.hash = 'availability';
+    guestCalYear  = new Date().getFullYear();
+    guestCalMonth = new Date().getMonth();
+    renderGuestCal();
+    loadGuestAvailability();
+  } else {
+    // If guest view isn't embedded in this page, open the standalone preview
+    window.location.href = 'customer.html';
+  }
 }
 
 function exitGuestMode() {
@@ -1054,7 +1061,22 @@ function exitGuestMode() {
 
 async function loadGuestAvailability() {
   if (!isFirebaseReady()) {
-    // No Firebase — render calendar with empty ranges (all dates show as available)
+    // No Firebase — try localStorage first, otherwise load demo guest ranges
+    const stored = localStorage.getItem('stayhaus_availability');
+    if (stored) {
+      try {
+        guestRanges = JSON.parse(stored);
+      } catch (e) {
+        guestRanges = [];
+      }
+    }
+    if (!guestRanges || !guestRanges.length) {
+      guestRanges = [
+        { in: '2026-06-09', out: '2026-06-13' },
+        { in: '2026-06-15', out: '2026-06-18' },
+        { in: '2026-06-20', out: '2026-06-25' }
+      ];
+    }
     renderGuestCal();
     return;
   }

@@ -46,72 +46,6 @@
   </div>
 </div>
 
-<!-- GUEST / CUSTOMER VIEW -->
-<div class="guest-view" id="guestView">
-  <header class="guest-header">
-    <div class="brand">
-      <div class="brand-mark">D</div>
-      <div>
-        <div class="brand-name">DB CDOC Staycation</div>
-        <div class="brand-sub">House Booking</div>
-      </div>
-    </div>
-  </header>
-
-  <div class="guest-body">
-    <div class="guest-hero">
-      <div class="guest-eyebrow">Availability Calendar</div>
-      <h1 class="guest-title">Check <em>open dates</em><br>before you book.</h1>
-      <p class="guest-sub">Dates highlighted in green are available. Contact the host to make a reservation.</p>
-    </div>
-
-    <div class="guest-pills">
-      <div class="guest-pill">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-        <strong>₱1,200</strong>/night (up to 3 pax)
-      </div>
-      <div class="guest-pill">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        <strong>+₱200</strong> per extra head (max 8)
-      </div>
-      <div class="guest-pill">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-        Check-in <strong>2:00 PM</strong> · Check-out <strong>12:00 NN</strong>
-      </div>
-      <div class="guest-pill">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
-        <strong>₱200</strong> non-refundable downpayment
-      </div>
-    </div>
-
-    <div class="guest-cal-card">
-      <div class="guest-cal-toolbar">
-        <span class="guest-cal-month" id="guestCalTitle">—</span>
-        <div class="guest-cal-nav">
-          <button class="guest-cal-today-btn" onclick="guestGoToday()">Today</button>
-          <button class="guest-cal-nav-btn" onclick="guestCalPrev()">&#8249;</button>
-          <button class="guest-cal-nav-btn" onclick="guestCalNext()">&#8250;</button>
-        </div>
-      </div>
-      <div class="guest-cal-legend">
-        <div class="guest-cal-legend-item"><span class="guest-leg-dot available"></span>Available</div>
-        <div class="guest-cal-legend-item"><span class="guest-leg-dot booked"></span>Unavailable / Booked</div>
-        <div class="guest-cal-legend-item"><span class="guest-leg-dot today"></span>Today</div>
-      </div>
-      <div class="guest-cal-dow-row">
-        <div class="guest-cal-dow">Sun</div><div class="guest-cal-dow">Mon</div>
-        <div class="guest-cal-dow">Tue</div><div class="guest-cal-dow">Wed</div>
-        <div class="guest-cal-dow">Thu</div><div class="guest-cal-dow">Fri</div>
-        <div class="guest-cal-dow">Sat</div>
-      </div>
-      <div class="guest-cal-grid" id="guestCalGrid"></div>
-    </div>
-
-    <button class="guest-signup-btn" onclick="window.location.href='customer.html'">Sign Up to Book</button>
-    <p class="guest-contact-note">To make a reservation, please contact the host directly.</p>
-  </div>
-</div>
-
 <!-- SHARE LINK MODAL -->
 <div class="share-modal" id="shareModal">
   <div class="share-card">
@@ -501,7 +435,7 @@
 </nav>
 
 <script type="module" src="firebase.js"></script>
-<script src="script.js" defer></script>
+<script src="script.js?v=2" defer></script>
 
 </body>
 </html>

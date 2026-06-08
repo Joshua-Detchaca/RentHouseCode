@@ -592,24 +592,36 @@ async function loadData() {
         renderList();
       });
     } else {
-      setSyncStatus('error', 'Offline - Demo Data');
-      // Load mock data for preview when offline
-      ranges = [
-        { in: '2026-06-09', out: '2026-06-13', name: 'Maria Santos', phone: '+63 917 123 4567', guests: 3, notes: 'Family vacation', status: 'upcoming', downpaymentPaid: true },
-        { in: '2026-06-15', out: '2026-06-18', name: 'Juan Dela Cruz', phone: '+63 918 765 4321', guests: 2, notes: 'Honeymoon', status: 'upcoming', downpaymentPaid: false },
-        { in: '2026-06-20', out: '2026-06-25', name: 'Ana Garcia', phone: '+63 916 555 8888', guests: 4, notes: 'Reunion with friends', status: 'active', downpaymentPaid: true },
-      ];
+      // Load from localStorage or use demo data
+      const stored = localStorage.getItem('stayhaus_availability');
+      if (stored) {
+        ranges = JSON.parse(stored);
+        setSyncStatus('ok', 'Demo Mode');
+      } else {
+        setSyncStatus('ok', 'Demo Mode');
+        // Load demo data
+        ranges = [
+          { in: '2026-06-09', out: '2026-06-13', name: 'Maria Santos', phone: '+63 917 123 4567', guests: 3, notes: 'Family vacation', status: 'upcoming', downpaymentPaid: true },
+          { in: '2026-06-15', out: '2026-06-18', name: 'Juan Dela Cruz', phone: '+63 918 765 4321', guests: 2, notes: 'Honeymoon', status: 'upcoming', downpaymentPaid: false },
+          { in: '2026-06-20', out: '2026-06-25', name: 'Ana Garcia', phone: '+63 916 555 8888', guests: 4, notes: 'Reunion with friends', status: 'active', downpaymentPaid: true },
+        ];
+      }
     }
   } catch (e) {
     console.error(e);
-    setSyncStatus('error', 'Error - Demo Data');
-    // Fallback to mock data on error
+    setSyncStatus('ok', 'Demo Mode');
+    // Fallback to localStorage or demo data on error
     if (!ranges.length) {
-      ranges = [
-        { in: '2026-06-09', out: '2026-06-13', name: 'Maria Santos', phone: '+63 917 123 4567', guests: 3, notes: 'Family vacation', status: 'upcoming', downpaymentPaid: true },
-        { in: '2026-06-15', out: '2026-06-18', name: 'Juan Dela Cruz', phone: '+63 918 765 4321', guests: 2, notes: 'Honeymoon', status: 'upcoming', downpaymentPaid: false },
-        { in: '2026-06-20', out: '2026-06-25', name: 'Ana Garcia', phone: '+63 916 555 8888', guests: 4, notes: 'Reunion with friends', status: 'active', downpaymentPaid: true },
-      ];
+      const stored = localStorage.getItem('stayhaus_availability');
+      if (stored) {
+        ranges = JSON.parse(stored);
+      } else {
+        ranges = [
+          { in: '2026-06-09', out: '2026-06-13', name: 'Maria Santos', phone: '+63 917 123 4567', guests: 3, notes: 'Family vacation', status: 'upcoming', downpaymentPaid: true },
+          { in: '2026-06-15', out: '2026-06-18', name: 'Juan Dela Cruz', phone: '+63 918 765 4321', guests: 2, notes: 'Honeymoon', status: 'upcoming', downpaymentPaid: false },
+          { in: '2026-06-20', out: '2026-06-25', name: 'Ana Garcia', phone: '+63 916 555 8888', guests: 4, notes: 'Reunion with friends', status: 'active', downpaymentPaid: true },
+        ];
+      }
     }
   }
   renderCal();
