@@ -256,6 +256,7 @@ body {
   grid-template-columns: repeat(7, 1fr);
   gap: 4px;
   padding: 4px 16px 16px;
+  min-height: 280px;
 }
 
 .cal-day {
@@ -433,6 +434,28 @@ body {
 .booking-row-name { font-weight: 600; font-size: 14px; }
 .booking-row-sub  { font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
 
+/* ── CTA Button ── */
+.cta-btn {
+  display: inline-block;
+  margin-top: 20px;
+  padding: 12px 28px;
+  background: var(--accent);
+  color: white;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.15s;
+  font-family: var(--font-sans);
+}
+.cta-btn:hover {
+  background: #a33306;
+  transform: translateY(-1px);
+}
+.cta-btn:active { transform: translateY(0); }
+
 /* ── Footer ── */
 .site-footer {
   border-top: 1px solid var(--border);
@@ -486,6 +509,7 @@ body {
   <div class="hero-eyebrow">Availability Preview</div>
   <h1>Available &amp; <em>booked</em> dates.</h1>
   <p>Green dates are open. Red dates are reserved. Tap any booked date to see booking details.</p>
+  <button class="cta-btn" onclick="window.location.href='index.html'">Sign Up to Book</button>
 </section>
 
 <!-- CALENDAR + DETAIL CARD -->
@@ -568,11 +592,25 @@ async function loadData() {
         renderList();
       });
     } else {
-      setSyncStatus('error', 'Offline');
+      setSyncStatus('error', 'Offline - Demo Data');
+      // Load mock data for preview when offline
+      ranges = [
+        { in: '2026-06-09', out: '2026-06-13', name: 'Maria Santos', phone: '+63 917 123 4567', guests: 3, notes: 'Family vacation', status: 'upcoming', downpaymentPaid: true },
+        { in: '2026-06-15', out: '2026-06-18', name: 'Juan Dela Cruz', phone: '+63 918 765 4321', guests: 2, notes: 'Honeymoon', status: 'upcoming', downpaymentPaid: false },
+        { in: '2026-06-20', out: '2026-06-25', name: 'Ana Garcia', phone: '+63 916 555 8888', guests: 4, notes: 'Reunion with friends', status: 'active', downpaymentPaid: true },
+      ];
     }
   } catch (e) {
     console.error(e);
-    setSyncStatus('error', 'Error');
+    setSyncStatus('error', 'Error - Demo Data');
+    // Fallback to mock data on error
+    if (!ranges.length) {
+      ranges = [
+        { in: '2026-06-09', out: '2026-06-13', name: 'Maria Santos', phone: '+63 917 123 4567', guests: 3, notes: 'Family vacation', status: 'upcoming', downpaymentPaid: true },
+        { in: '2026-06-15', out: '2026-06-18', name: 'Juan Dela Cruz', phone: '+63 918 765 4321', guests: 2, notes: 'Honeymoon', status: 'upcoming', downpaymentPaid: false },
+        { in: '2026-06-20', out: '2026-06-25', name: 'Ana Garcia', phone: '+63 916 555 8888', guests: 4, notes: 'Reunion with friends', status: 'active', downpaymentPaid: true },
+      ];
+    }
   }
   renderCal();
   renderList();
@@ -737,10 +775,13 @@ function renderList() {
     .sort((a, b) => new Date(a.in) - new Date(b.in));
 
   const listCard = document.getElementById('listCard');
-  if (!upcoming.length) { listCard.style.display = 'none'; return; }
+  if (!upcoming.length) { 
+    listCard.style.display = 'none'; 
+    return; 
+  }
 
   listCard.style.display = 'block';
-  document.getElementById('bookingList').innerHTML = upcoming.map(r => {
+  const html = upcoming.map(r => {
     const nights = calcNights(r.in, r.out);
     const status = r.status || 'upcoming';
     return `
@@ -753,6 +794,7 @@ function renderList() {
       </div>
     `;
   }).join('');
+  document.getElementById('bookingList').innerHTML = html || '<div style="color:var(--ink-muted);padding:16px;text-align:center;">No upcoming bookings.</div>';
 }
 
 function jumpToBooking(inDate) {
@@ -782,10 +824,12 @@ document.getElementById('themeBtn').addEventListener('click', () => {
 const storedTheme = localStorage.getItem('stayhaus_theme');
 if (storedTheme === 'dark') applyTheme('dark');
 
-renderCal();
+// Initialize calendar view first, then load data
+loadData();
 
 window.addEventListener('load', () => {
-  setTimeout(loadData, 100);
+  // Re-render in case data loaded asynchronously
+  setTimeout(() => { renderCal(); renderList(); }, 500);
 });
 </script>
 
